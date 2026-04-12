@@ -4,6 +4,7 @@ class MySelect extends HTMLElement {
   #selectPopupSearch;
   #optionsBox;
   #shadow;
+  #selectedValues = new Set();
 
   constructor() {
     super();
@@ -12,6 +13,7 @@ class MySelect extends HTMLElement {
   connectedCallback() {
     this.#shadow = this.attachShadow({ mode: "open" });
     this.#createTemplate();
+    this.#setupEventListeners();
   }
 
   #createTemplate() {
@@ -121,10 +123,33 @@ class MySelect extends HTMLElement {
         .option input[type="checkbox"] {
           margin: 0;
         }
+
+        .selected-tokens {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.25rem;
+          margin-bottom: 0.5rem;
+        }
+        .token {
+          background: #e9ecef;
+          padding: 0.25rem 0.5rem;
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          font-size: 13px;
+        }
+        .token-remove {
+          color: #6c757d;
+          cursor: pointer;
+        }
       </style>
       <button class="select-button"><!--Здесь будет выбранная опция--></button>
       <div class="select-popup">
-        <input placeholder="Search..." class="select-popup-search" />
+        <slot name="search">
+          <input placeholder="Search..." class="select-popup-search" />
+        </slot>
+        <div class="selected-tokens"></div>
         <div class="select-popup-options"><!--Здесь будет список опций--></div>
       </div>
     `;
@@ -133,11 +158,8 @@ class MySelect extends HTMLElement {
 
     this.#selectButton = this.#shadow.querySelector('.select-button');
     this.#selectPopup = this.#shadow.querySelector('.select-popup');
-    this.#selectPopupSearch = this.#shadow.querySelector('.select-popup-search');
+    this.#selectPopupSearch = this.#shadow.querySelector('.select-popup-search') || this.#shadow.querySelector('[slot="search"] input');
     this.#optionsBox = this.#shadow.querySelector('.select-popup-options');
-
-    // Обработчик клика для открытия/закрытия
-    this.#selectButton.addEventListener('click', () => this.#openPopup());
 
     const optionElements = Array.from(this.querySelectorAll('option'));
 
@@ -165,20 +187,132 @@ class MySelect extends HTMLElement {
 
     // Шаблон для одной опции
     const template = document.createElement('template');
-    template.innerHTML = `<label class="option"><input type="checkbox"></label>`;
+    template.innerHTML = `<label class="option"><input type="checkbox"><span></span></label>`;
 
     options.forEach(option => {
       const optionEl = template.content.firstElementChild.cloneNode(true);
       optionEl.dataset.value = option.value;
-      optionEl.appendChild(document.createTextNode(option.textContent));
+      // Заполняем текст в span
+      optionEl.querySelector('span').textContent = option.textContent;
+
+      const checkbox = optionEl.querySelector('input[type="checkbox"]');
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) {
+          this.#selectedValues.add(option.value);
+        } else {
+          this.#selectedValues.delete(option.value);
+        }
+        this.#updateButtonText();
+        this.#updateTokens();
+        this.value = Array.from(this.#selectedValues).join(',');
+      });
+
       container.appendChild(optionEl);
     });
 
     return container; // Возвращаем div.select-popup-options
   }
 
+  #setupEventListeners() {
+    // Открытие/закрытие по клику на кнопку
+    this.#selectButton.addEventListener('click', (e) => {
+      e.stopPropagation(); // Предотвращаем распространение события
+      this.#togglePopup();
+    });
+
+    // Фильтрация при вводе
+    if (this.#selectPopupSearch) {
+      this.#selectPopupSearch.addEventListener('input', (e) => {
+        this.#filterOptions(e.target.value);
+      });
+    }
+
+    // Закрытие по клику вне компонента
+    document.addEventListener('click', (e) => {
+      if (!this.contains(e.target) && this.#isOpen()) {
+        this.#closePopup();
+      }
+    });
+  }
+
+  #togglePopup() {
+    if (this.#isOpen()) {
+      this.#closePopup();
+    } else {
+      this.#openPopup();
+    }
+  }
+
+  #filterOptions(searchTerm) {
+    const options = this.#optionsBox.querySelectorAll('.option');
+    const term = searchTerm.toLowerCase();
+
+    options.forEach(optionEl => {
+      const text = optionEl.querySelector('span').textContent.toLowerCase();
+      if (text.includes(term)) {
+        optionEl.style.display = 'flex';
+      } else {
+        optionEl.style.display = 'none';
+      }
+    });
+  }
+
   #openPopup() {
-    this.#selectPopup.classList.toggle("open");
+    this.#selectPopup.classList.add('open');
+    // Фокусируем поле поиска при открытии
+    if (this.#selectPopupSearch) {
+      setTimeout(() => this.#selectPopupSearch.focus(), 0);
+    }
+  }
+
+  #closePopup() {
+    this.#selectPopup.classList.remove('open');
+  }
+
+  #isOpen() {
+    return this.#selectPopup.classList.contains('open');
+  }
+
+  #updateButtonText() {
+    if (this.#selectedValues.size === 0) {
+      this.#selectButton.textContent = 'Выберите опции';
+    } else if (this.#selectedValues.size === 1) {
+      const selectedValue = Array.from(this.#selectedValues)[0];
+      const optionEl = this.#optionsBox.querySelector(`[data-value="${selectedValue}"]`);
+      const text = optionEl ? optionEl.querySelector('span').textContent : selectedValue;
+      this.#selectButton.textContent = text;
+    } else {
+      this.#selectButton.textContent = `${this.#selectedValues.size} выбрано`;
+    }
+  }
+
+  #updateTokens() {
+    const tokensContainer = this.#shadow.querySelector('.selected-tokens');
+    tokensContainer.innerHTML = '';
+
+    Array.from(this.#selectedValues).forEach(value => {
+      const optionEl = this.#optionsBox.querySelector(`[data-value="${value}"]`);
+      const text = optionEl ? optionEl.querySelector('span').textContent : value;
+
+      const tokenEl = document.createElement('div');
+      tokenEl.className = 'token';
+      tokenEl.innerHTML = `
+        <span>${text}</span>
+        <span class="token-remove">×</span>
+      `;
+
+      tokenEl.querySelector('.token-remove').addEventListener('click', () => {
+        this.#selectedValues.delete(value);
+        this.#updateButtonText();
+        this.#updateTokens();
+        this.value = Array.from(this.#selectedValues).join(',');
+        // Снимаем выбор с соответствующего чекбокса
+        const checkbox = this.#optionsBox.querySelector(`[data-value="${value}"] input[type="checkbox"]`);
+        if (checkbox) checkbox.checked = false;
+      });
+
+      tokensContainer.appendChild(tokenEl);
+    });
   }
 }
 

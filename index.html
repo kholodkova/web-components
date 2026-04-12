@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Мой веб‑компонент Select</title>
+  <title>My-panel с my-select</title>
 </head>
 <body>
   <style>
@@ -32,26 +32,52 @@
       --select-search-border-focus: #007bff;
       --select-search-shadow-focus: 0 0 0 0.25rem rgba(151, 198, 247, 0.25);
     }
+
+    /* Стили для панели */
+    my-panel {
+      margin-bottom: 1.5rem;
+    }
   </style>
+  <div class="container">
+    <h2>My-panel с my-select</h2>
+  </div>
   <script>
     const onLoad = (evt) => {
-      // Получаем скрипт, который загрузился
       const target = evt.target;
       const componentName = target.dataset.name;
 
       if (componentName === 'my-select') {
-          customElements.define(componentName, MySelect);
+        customElements.define(componentName, MySelect);
 
-          const webComponent = document.createElement(componentName);
-          webComponent.innerHTML = `
-            <option value="opt1">Option 1</option>
-            <option value="opt2">Option 2</option>
-            <option value="opt3">Option 3</option>
-          `;
-          document.body.appendChild(webComponent);
+        const panel = document.createElement('my-panel');
+        panel.setAttribute('header', 'Header компонента my-panel');
 
-          console.log(`Веб компонент "${componentName}" успешно загружен и добавлен на страницу`);
+        const select = document.createElement(componentName);
+        select.innerHTML = `
+          <option value="opt1">Option 1</option>
+          <option value="opt2">Option 2</option>
+          <option value="opt3">Option 3</option>
+        `;
+
+        // Помещаем селект внутрь панели
+        panel.appendChild(select);
+
+        document.querySelector('.container').appendChild(panel);
+
+        console.log(`Веб‑компонент "${componentName}" успешно загружен и добавлен на страницу внутри my-panel`);
+      } else if (componentName === 'my-panel') {
+        customElements.define(componentName, MyPanel);
+
+        // После регистрации my-panel проверяем, есть ли уже созданные панели
+        // Если нет — создаём базовую структуру контейнера
+        if (!document.querySelector('.container')) {
+          const container = document.createElement('div');
+          container.className = 'container';
+          document.body.appendChild(container);
         }
+
+        console.log(`Веб‑компонент "${componentName}" успешно загружен`);
+      }
     };
 
     const onError = (err) => {
@@ -59,7 +85,7 @@
     };
 
     // Список компонентов для загрузки
-    const components = ['my-select'];
+    const components = ['my-select', 'my-panel'];
 
     document.addEventListener('DOMContentLoaded', () => {
         components.forEach((component) => {
