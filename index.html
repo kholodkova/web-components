@@ -6,6 +6,33 @@
   <title>Мой веб‑компонент Select</title>
 </head>
 <body>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 2rem;
+      background-color: #f8f9fa;
+    }
+    .container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    /* Кастомные стили для компонента */
+    my-select {
+      --select-font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      --select-width: 300px;
+      --select-border-color: #007bff;
+      --select-background: #ffffff;
+      --select-text-color: #212529;
+      --select-hover-bg: #e3f2fd;
+      --select-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.1);
+      --select-border-radius: 8px;
+      --select-padding: 0.6rem 0.8rem;
+      --select-font-size: 15px;
+      --select-search-border-focus: #007bff;
+      --select-search-shadow-focus: 0 0 0 0.25rem rgba(151, 198, 247, 0.25);
+    }
+  </style>
   <script>
     const onLoad = (evt) => {
       // Получаем скрипт, который загрузился
