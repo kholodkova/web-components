@@ -16,6 +16,11 @@
           customElements.define(componentName, MySelect);
 
           const webComponent = document.createElement(componentName);
+          webComponent.innerHTML = `
+            <option value="opt1">Option 1</option>
+            <option value="opt2">Option 2</option>
+            <option value="opt3">Option 3</option>
+          `;
           document.body.appendChild(webComponent);
 
           console.log(`Веб компонент "${componentName}" успешно загружен и добавлен на страницу`);

@@ -1,24 +1,71 @@
-const currentScript = document.currentScript;
-const componentName = currentScript.dataset.name || 'my-select';
-
 class MySelect extends HTMLElement {
+  #selectButton;
+  #selectPopup;
+  #selectPopupSearch;
+  #optionsBox;
+
   constructor() {
     super();
-
-    this.attachShadow({ mode: 'open' });
   }
+
   connectedCallback() {
-    this.shadowRoot.innerHTML = `
-      <div class="my-select-wrapper">
-        <label for="mySelect" class="select-label">Выберите вариант:</label>
-        <select id="mySelect" class="custom-select">
-          <option value="">-- Выберите самую пушистую породу собак --</option>
-          <option value="1">Золотистый ретривер</option>
-          <option value="2">Аусси</option>
-          <option value="3">Немецкий шпиц</option>
-          <option value="4">Мальтипу</option>
-        </select>
+    this.#createTemplate();
+  }
+
+  #createTemplate() {
+    const template = document.createElement('template');
+    template.innerHTML = `
+      <button class="select-button"><!--Здесь будет выбранная опция--></button>
+      <div class="select-popup">
+        <input placeholder="Search..." class="select-popup-search" />
+        <div class="select-popup-options"><!--Здесь будет список опций--></div>
       </div>
     `;
+
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.append(template.content.cloneNode(true));
+
+    this.#selectButton = this.shadowRoot.querySelector('.select-button');
+    this.#selectPopup = this.shadowRoot.querySelector('.select-popup');
+    this.#selectPopupSearch = this.shadowRoot.querySelector('.select-popup-search');
+    this.#optionsBox = this.shadowRoot.querySelector('.select-popup-options');
+
+    const optionElements = Array.from(this.querySelectorAll('option'));
+
+    if (!optionElements.length) return;
+
+    const optionsData = optionElements.map(option => ({
+      value: option.value,
+      textContent: option.textContent
+    }));
+
+    const renderedOptions = this.#renderOptions(optionsData);
+
+    // Заменяем старый контейнер на новый
+    this.#optionsBox.replaceWith(renderedOptions);
+    // Обновляем ссылку на контейнер
+    this.#optionsBox = renderedOptions;
+
+    optionElements.forEach(option => this.removeChild(option));
+  }
+
+  #renderOptions(options) {
+    // Создаём контейнер .select-popup-options
+    const container = document.createElement('div');
+    container.className = 'select-popup-options';
+
+    // Шаблон для одной опции
+    const template = document.createElement('template');
+    template.innerHTML = `<label class="option"><input type="checkbox"></label>`;
+
+    options.forEach(option => {
+      const optionEl = template.content.firstElementChild.cloneNode(true);
+      optionEl.dataset.value = option.value;
+      optionEl.appendChild(document.createTextNode(option.textContent));
+      container.appendChild(optionEl);
+    });
+
+    return container; // Возвращаем div.select-popup-options
   }
 }
+
