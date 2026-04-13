@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My-panel с my-select</title>
+</head>
+<body>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 2rem;
+      background-color: #f8f9fa;
+    }
+    .container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    /* Кастомные стили для компонента */
+    my-select {
+      --select-font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      --select-width: 300px;
+      --select-border-color: #007bff;
+      --select-background: #ffffff;
+      --select-text-color: #212529;
+      --select-hover-bg: #e3f2fd;
+      --select-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.1);
+      --select-border-radius: 8px;
+      --select-padding: 0.6rem 0.8rem;
+      --select-font-size: 15px;
+      --select-search-border-focus: #007bff;
+      --select-search-shadow-focus: 0 0 0 0.25rem rgba(151, 198, 247, 0.25);
+    }
+
+    /* Стили для панели */
+    my-panel {
+      margin-bottom: 1.5rem;
+    }
+  </style>
+  <div class="container">
+    <h2>My-panel с my-select</h2>
+  </div>
+  <script>
+    const onLoad = (evt) => {
+      const target = evt.target;
+      const componentName = target.dataset.name;
+
+      if (componentName === 'my-select') {
+        customElements.define(componentName, MySelect);
+
+        const panel = document.createElement('my-panel');
+        panel.setAttribute('header', 'Header компонента my-panel');
+        panel.setAttribute('sub-header', 'Подзаголовок панели');
+
+        const select = document.createElement(componentName);
+        select.innerHTML = `
+          <option value="opt1">Option 1</option>
+          <option value="opt2">Option 2</option>
+          <option value="opt3">Option 3</option>
+        `;
+
+        // Помещаем селект внутрь панели
+        panel.appendChild(select);
+
+        document.querySelector('.container').appendChild(panel);
+
+        console.log(`Веб‑компонент "${componentName}" успешно загружен и добавлен на страницу внутри my-panel`);
+      } else if (componentName === 'my-panel') {
+        customElements.define(componentName, MyPanel);
+
+        // После регистрации my-panel проверяем, есть ли уже созданные панели
+        // Если нет — создаём базовую структуру контейнера
+        if (!document.querySelector('.container')) {
+          const container = document.createElement('div');
+          container.className = 'container';
+          document.body.appendChild(container);
+        }
+
+        console.log(`Веб‑компонент "${componentName}" успешно загружен`);
+      }
+    };
+
+    const onError = (err) => {
+      console.error('Ошибка загрузки компонента:', err);
+    };
+
+    // Список компонентов для загрузки
+    const components = ['my-select', 'my-panel'];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        components.forEach((component) => {
+          const script = document.createElement('script');
+
+          script.src = `./${component}.js`;
+          script.dataset.name = component;
+          script.addEventListener('load', onLoad);
+          script.addEventListener('error', onError);
+
+          document.body.append(script);
+        });
+      });
+  </script>
+</body>
+</html>
